@@ -121,6 +121,7 @@ const CSS = `
 
   .container { width: 100%; max-width: 1320px; margin: 0 auto; padding: 0 48px; }
   .hero-grid { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .hero-flip { position: absolute; top: 40px; left: 48px; width: 300px; z-index: 2; }
   .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
   .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); }
   .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px,1fr)); gap: 24px; align-items: start; }
@@ -240,6 +241,11 @@ const CSS = `
 
   @media (max-width: 1200px) {
     .hero-orb { width: 230px; height: 230px; right: 2%; opacity: 0.65; }
+    .hero-flip { width: 240px; left: 24px; }
+  }
+
+  @media (max-width: 980px) {
+    .hero-flip { position: static; width: min(300px, 100%); margin-bottom: 32px; }
   }
 
   @media (max-width: 900px) {
@@ -676,36 +682,8 @@ export default function Portfolio() {
         </div>
 
         <div className="container hero-grid" style={{ position: "relative", zIndex: 1 }}>
-          {/* 1. Availability pill */}
-          {data.availability?.trim() && (
-            <div className="fade-in" style={{ animationDelay: "0.1s", marginBottom: 16 }}>
-              <span className="badge badge-gr">{data.availability}</span>
-            </div>
-          )}
-
-          {/* 2. Name + title */}
-          <div className="fade-in" style={{ animationDelay: "0.2s" }}>
-            <h1 style={{ fontSize: "clamp(36px,5.5vw,72px)", fontWeight: 700, lineHeight: 1.1, marginBottom: 8 }}>{brandName}</h1>
-            <p style={{ fontFamily: "'JetBrains Mono', monospace, sans-serif", fontSize: "clamp(14px,2vw,18px)", color: "#F7931A", letterSpacing: "0.08em" }}>
-              {data.title?.trim() || "// game developer portfolio"}
-            </p>
-          </div>
-
-          {/* 3. Tagline */}
-          {hasYears && (
-            <p className="fade-in" style={{ animationDelay: "0.3s", color: "#94A3B8", fontSize: 17, lineHeight: 1.75, maxWidth: 540, marginTop: 20, marginBottom: 32 }}>
-              {data.yearsActive}+ years shipping games that players remember.
-            </p>
-          )}
-
-          {/* 4. CTA buttons */}
-          <div className="fade-in" style={{ animationDelay: "0.4s", display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center" }}>
-            <button className="btn-primary" onClick={() => scrollTo("projects")}>View Projects <span style={{ fontSize: 16 }}>↓</span></button>
-            <ResumeButton onClick={() => setShowResume(true)} />
-          </div>
-
-          {/* 5. Flip card - centerpiece */}
-          <div className="fade-in" style={{ animationDelay: "0.5s", marginTop: 56, maxWidth: 380, width: "100%" }}>
+          {/* Flip card - left side of the hero header */}
+          <div className="hero-flip fade-in" style={{ animationDelay: "0.3s" }}>
             <FlipCard
               front={
                 <div style={{ textAlign: "center", padding: 20 }}>
@@ -734,7 +712,35 @@ export default function Portfolio() {
             />
           </div>
 
-          {/* 6. Typewriter */}
+          {/* 1. Availability pill */}
+          {data.availability?.trim() && (
+            <div className="fade-in" style={{ animationDelay: "0.1s", marginBottom: 16 }}>
+              <span className="badge badge-gr">{data.availability}</span>
+            </div>
+          )}
+
+          {/* 2. Name + title */}
+          <div className="fade-in" style={{ animationDelay: "0.2s" }}>
+            <h1 style={{ fontSize: "clamp(36px,5.5vw,72px)", fontWeight: 700, lineHeight: 1.1, marginBottom: 8 }}>{brandName}</h1>
+            <p style={{ fontFamily: "'JetBrains Mono', monospace, sans-serif", fontSize: "clamp(14px,2vw,18px)", color: "#F7931A", letterSpacing: "0.08em" }}>
+              {data.title?.trim() || "// game developer portfolio"}
+            </p>
+          </div>
+
+          {/* 3. Tagline */}
+          {hasYears && (
+            <p className="fade-in" style={{ animationDelay: "0.3s", color: "#94A3B8", fontSize: 17, lineHeight: 1.75, maxWidth: 540, marginTop: 20, marginBottom: 32 }}>
+              {data.yearsActive}+ years shipping games that players remember.
+            </p>
+          )}
+
+          {/* 4. CTA buttons */}
+          <div className="fade-in" style={{ animationDelay: "0.4s", display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center" }}>
+            <button className="btn-primary" onClick={() => scrollTo("projects")}>View Projects <span style={{ fontSize: 16 }}>↓</span></button>
+            <ResumeButton onClick={() => setShowResume(true)} />
+          </div>
+
+          {/* 5. Typewriter */}
           {typewriterWords.length > 0 && (
             <div className="fade-in" style={{ animationDelay: "0.6s", marginTop: 28 }}>
               <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: "rgba(255,255,255,0.2)", letterSpacing: "0.05em" }}>&gt;_ </span>
@@ -742,7 +748,7 @@ export default function Portfolio() {
             </div>
           )}
 
-          {/* 7. Stat chips */}
+          {/* 6. Stat chips */}
           <div className="fade-in" style={{ animationDelay: "0.7s", display: "flex", gap: 20, marginTop: 20 }}>
             {String(data.totalPlayers ?? "").trim() && (
               <div className="glass" style={{ padding: "8px 18px", display: "flex", alignItems: "center", gap: 8 }}>
