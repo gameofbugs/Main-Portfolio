@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "../lib/supabaseClient";
+import { supabase, SUPABASE_CONFIGURED, SUPABASE_URL } from "../lib/supabaseClient";
 import AnimatedBackground from "../components/AnimatedBackground";
 import GameDetailModal from "../components/GameDetailModal";
 import OrangeLoader from "../components/OrangeLoader";
@@ -11,17 +11,18 @@ import ResumeButton from "../components/ResumeButton";
 import SocialCircleMenu from "../components/SocialCircleMenu";
 import BottomNav from "../components/BottomNav";
 import ScrollToTop from "../components/ScrollToTop";
+import { SkeletonCard, SkeletonStatsBar } from "../components/Skeletons";
 
-const DEFAULT_DATA = {
-  name: "Alex Mercer",
-  title: "Indie Game Developer",
-  avatar: "AM",
-  aim: "To craft immersive, story-driven games that blur the line between reality and digital worlds — one pixel at a time.",
-  gamesPublished: 4,
-  yearsActive: 6,
-  totalPlayers: "120K+",
-  availability: "Available",
-  resumeUrl: "",
+const getInitials = (name) => {
+  if (!name) return "";
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
 };
 
 const CSS = `
@@ -218,8 +219,98 @@ const getDownloadUrl = (url) => {
   return url;
 };
 
+function ConnectionError({ onRetry }) {
+  return (
+    <div style={{ minHeight: "100vh", background: "#030304", color: "#fff", fontFamily: "'Space Grotesk', sans-serif", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <style>{CSS}</style>
+      <div className="glass" style={{ maxWidth: 480, width: "100%", padding: "52px 40px", textAlign: "center", borderRadius: 20 }}>
+        <div style={{ width: 64, height: 64, borderRadius: "50%", background: "rgba(247,147,26,0.1)", border: "1px solid rgba(247,147,26,0.3)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 26px", fontSize: 28 }}>
+          ⚠
+        </div>
+        <span className="section-label" style={{ display: "block", marginBottom: 10 }}>// Connection Error</span>
+        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>Unable to connect to the database</h1>
+        <p style={{ color: "#94A3B8", fontSize: 14, lineHeight: 1.7, marginBottom: 30 }}>
+          The portfolio data could not be loaded. Check your connection and try again.
+        </p>
+        <button className="btn-primary" onClick={onRetry} style={{ justifyContent: "center" }}>
+          Try Again
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PortfolioSkeleton() {
+  return (
+    <div style={{ minHeight: "100vh", color: "#fff" }}>
+      <style>{CSS}</style>
+      <AnimatedBackground />
+
+      {/* Nav skeleton */}
+      <nav style={{
+        position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
+        background: "rgba(3,3,4,0.75)", backdropFilter: "blur(24px)",
+        borderBottom: "1px solid rgba(255,255,255,0.05)",
+        height: 88, display: "flex", alignItems: "center", padding: "0 24px"
+      }}>
+        <div className="container" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 0, maxWidth: "100%", paddingLeft: 24, paddingRight: 24 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div className="skeleton" style={{ width: 38, height: 38, borderRadius: "50%" }} />
+            <div className="skeleton" style={{ width: 110, height: 14 }} />
+          </div>
+          <div className="nav-links">
+            {[54, 64, 50, 54, 58].map((w, i) => (
+              <div key={i} className="skeleton" style={{ width: w, height: 10 }} />
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero skeleton */}
+      <section style={{ paddingTop: 140, paddingBottom: 80, paddingLeft: 24, paddingRight: 24, minHeight: "100vh" }}>
+        <div className="container hero-grid">
+          <div className="skeleton" style={{ width: 140, height: 24, borderRadius: 9999, marginBottom: 20, marginTop: 16 }} />
+          <div className="skeleton" style={{ width: "min(460px, 82vw)", height: "clamp(36px,5.5vw,72px)", marginBottom: 14 }} />
+          <div className="skeleton" style={{ width: "min(280px, 60vw)", height: 18, marginBottom: 22 }} />
+          <div className="skeleton" style={{ width: "min(440px, 78vw)", height: 16, marginBottom: 10 }} />
+          <div className="skeleton" style={{ width: "min(360px, 64vw)", height: 16, marginBottom: 32 }} />
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center" }}>
+            <div className="skeleton" style={{ width: 160, height: 48, borderRadius: 9999 }} />
+            <div className="skeleton" style={{ width: 140, height: 48, borderRadius: 9999 }} />
+          </div>
+          <div className="skeleton" style={{ width: 340, maxWidth: "100%", height: 254, borderRadius: 16, marginTop: 56 }} />
+          <div className="skeleton" style={{ width: 260, height: 20, marginTop: 28 }} />
+          <div style={{ display: "flex", gap: 20, marginTop: 20 }}>
+            <div className="skeleton" style={{ width: 110, height: 36, borderRadius: 12 }} />
+            <div className="skeleton" style={{ width: 100, height: 36, borderRadius: 12 }} />
+          </div>
+        </div>
+        <div className="container" style={{ marginTop: 72 }}>
+          <SkeletonStatsBar />
+        </div>
+      </section>
+
+      {/* Sections skeleton */}
+      {[0, 1].map((section) => (
+        <section key={section} className="section-pad" style={{ padding: "88px 24px", background: section === 0 ? "rgba(10,12,16,0.78)" : "transparent" }}>
+          <div className="container">
+            <div className="skeleton" style={{ width: 130, height: 11, marginBottom: 16 }} />
+            <div className="skeleton" style={{ width: 280, height: 40, marginBottom: 16 }} />
+            <div className="skeleton" style={{ width: 340, maxWidth: "100%", height: 15, marginBottom: 36 }} />
+            <div className="games-grid">
+              {[0, 1, 2].map((i) => (
+                <SkeletonCard key={i} />
+              ))}
+            </div>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export default function Portfolio() {
-  const [data, setData] = useState(() => DEFAULT_DATA);
+  const [data, setData] = useState(null);
   const [games, setGames] = useState([]);
   const [tools, setTools] = useState([]);
   const [skills, setSkills] = useState([]);
@@ -227,6 +318,7 @@ export default function Portfolio() {
   const [socialLinks, setSocialLinks] = useState([]);
   const [reviewsEnabled, setReviewsEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [dbError, setDbError] = useState(!SUPABASE_CONFIGURED);
   const [loaderDone, setLoaderDone] = useState(false);
   const [detailGame, setDetailGame] = useState(null);
   const [showResume, setShowResume] = useState(false);
@@ -238,6 +330,11 @@ export default function Portfolio() {
   const anyModalOpen = detailGame || showResume;
 
   const loadData = useCallback(async () => {
+    if (!SUPABASE_CONFIGURED) {
+      setDbError(true);
+      setLoading(false);
+      return;
+    }
     try {
       const results = await Promise.allSettled([
         supabase.from("profile").select("*").eq("id", 1).single(),
@@ -251,18 +348,30 @@ export default function Portfolio() {
 
       const [profileRes, gamesRes, toolsRes, socialRes, skillsRes, reviewsRes, settingsRes] = results;
 
-      if (profileRes.status === "fulfilled" && profileRes.value.data && !profileRes.value.error) {
-        const p = profileRes.value.data;
-        setData({
-          name: p.name, title: p.title, avatar: p.avatar, aim: p.aim,
-          gamesPublished: p.games_published, yearsActive: p.years_active,
-          totalPlayers: p.total_players,
-          availability: p.availability || "Available",
-          resumeUrl: p.resume_url || "",
-        });
-      } else {
+      const profileOk =
+        profileRes.status === "fulfilled" &&
+        !profileRes.value.error &&
+        profileRes.value.data;
+
+      if (!profileOk) {
         console.warn("Profile load:", profileRes.status === "fulfilled" ? profileRes.value.error : profileRes.reason);
+        setDbError(true);
+        return;
       }
+
+      const p = profileRes.value.data;
+      setData({
+        name: p.name || "",
+        title: p.title || "",
+        avatar: p.avatar || "",
+        aim: p.aim || "",
+        gamesPublished: p.games_published ?? "",
+        yearsActive: p.years_active ?? "",
+        totalPlayers: p.total_players || "",
+        availability: p.availability || "",
+        resumeUrl: p.resume_url || "",
+      });
+      setDbError(false);
 
       if (gamesRes.status === "fulfilled" && gamesRes.value.data) setGames(gamesRes.value.data);
       if (toolsRes.status === "fulfilled" && toolsRes.value.data) setTools(toolsRes.value.data);
@@ -276,6 +385,7 @@ export default function Portfolio() {
       }
     } catch (err) {
       console.error("Portfolio data load error:", err);
+      setDbError(true);
     } finally {
       setLoading(false);
     }
@@ -283,6 +393,7 @@ export default function Portfolio() {
 
   useEffect(() => {
     loadData();
+    if (!SUPABASE_CONFIGURED) return;
     const channel = supabase
       .channel("portfolio-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "profile" }, () => loadData())
@@ -295,6 +406,14 @@ export default function Portfolio() {
       .subscribe();
     return () => supabase.removeChannel(channel);
   }, [loadData]);
+
+  useEffect(() => {
+    if (data) {
+      const pageTitle = data.title ? `${data.name} — ${data.title}` : data.name;
+      if (pageTitle) document.title = pageTitle;
+    }
+  }, [data]);
+
 
   useEffect(() => {
     const timer = setTimeout(() => setLoaderDone(true), 2000);
@@ -330,8 +449,14 @@ export default function Portfolio() {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const featured = games.filter((g) => g.featured).sort((a, b) => (a.featured_order || 0) - (b.featured_order || 0));
-  const nonFeatured = games.filter((g) => !g.featured);
+  const visibleGames = games.filter((g) => g.title && String(g.title).trim() !== "");
+  const featured = visibleGames.filter((g) => g.featured).sort((a, b) => (a.featured_order || 0) - (b.featured_order || 0));
+  const nonFeatured = visibleGames.filter((g) => !g.featured);
+  const visibleSkills = skills.filter((s) => s.name && String(s.name).trim() !== "");
+  const visibleTools = tools.filter((t) => t.name && String(t.name).trim() !== "");
+  const visibleReviews = reviews.filter(
+    (r) => (r.name && String(r.name).trim() !== "") || (r.text && String(r.text).trim() !== "")
+  );
 
   const submitContact = async (e) => {
     e.preventDefault();
@@ -346,7 +471,7 @@ export default function Portfolio() {
       const { error } = await supabase.from("contact_messages").insert({ name, email, subject, message });
       if (error) throw error;
       try {
-        await fetch("https://mcp.supabase.com/functions/v1/send-contact-notification", {
+        await fetch(`${SUPABASE_URL}/functions/v1/send-contact-notification`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name, email, subject, message }),
         });
@@ -360,32 +485,26 @@ export default function Portfolio() {
     }
   };
 
-  if (!loaderDone || loading) {
-    return (
-      <>
-        {!loaderDone && <OrangeLoader />}
-        {loaderDone && loading && (
-          <div style={{ position: "fixed", inset: 0, background: "#030304", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <span className="spinner" style={{ width: 28, height: 28, border: "2px solid rgba(255,255,255,0.2)", borderTopColor: "#F7931A", borderRadius: "50%", animation: "spin 0.7s linear infinite", display: "inline-block" }} />
-          </div>
-        )}
-        <style>{`
-          @keyframes spin { to { transform: rotate(360deg); } }
-        `}</style>
-      </>
-    );
+  // 1. Branded intro loader (2s minimum, as before).
+  if (!loaderDone) {
+    return <OrangeLoader />;
   }
 
-  const SkeletonCard = () => (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      <div className="skeleton" style={{ width: "100%", aspectRatio: "4/3" }} />
-      <div style={{ padding: 22 }}>
-        <div className="skeleton" style={{ height: 18, width: "70%", marginBottom: 10 }} />
-        <div className="skeleton" style={{ height: 12, width: "90%", marginBottom: 6 }} />
-        <div className="skeleton" style={{ height: 12, width: "60%" }} />
-      </div>
-    </div>
-  );
+  // 2. Skeleton layout while the database data is being fetched.
+  if (loading) {
+    return <PortfolioSkeleton />;
+  }
+
+  // 3. Never render placeholder content: show a retry screen when the
+  //    database is unreachable, misconfigured, or returns no profile.
+  if (dbError || !data) {
+    return <ConnectionError onRetry={() => window.location.reload()} />;
+  }
+
+  const displayName = data.name?.trim();
+  const initials = data.avatar?.trim() || getInitials(data.name);
+  const hasYears = data.yearsActive !== "" && data.yearsActive !== null && data.yearsActive !== undefined;
+  const typewriterWords = [data.title?.trim()].filter(Boolean);
 
   return (
     <div style={{ minHeight: "100vh", color: "#fff" }}>
@@ -402,9 +521,11 @@ export default function Portfolio() {
         <div className="container" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 0, maxWidth: "100%", paddingLeft: 24, paddingRight: 24 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ width: 38, height: 38, borderRadius: "50%", background: "linear-gradient(135deg,#EA580C,#F7931A)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13, letterSpacing: "0.05em", boxShadow: "0 0 16px -4px rgba(247,147,26,0.5)", flexShrink: 0 }}>
-              {data.avatar}
+              {initials}
             </div>
-            <span style={{ fontFamily: "JetBrains Mono", fontSize: 14, fontWeight: 500, letterSpacing: "0.03em" }}>{data.name}</span>
+            {displayName && (
+              <span style={{ fontFamily: "JetBrains Mono", fontSize: 14, fontWeight: 500, letterSpacing: "0.03em" }}>{displayName}</span>
+            )}
           </div>
           <div className="nav-links">
             <span className="live-dot">
@@ -430,20 +551,28 @@ export default function Portfolio() {
 
         <div className="container hero-grid" style={{ position: "relative", zIndex: 1 }}>
           {/* 1. Availability pill */}
-          <div className="fade-in" style={{ animationDelay: "0.1s", marginBottom: 16 }}>
-            <span className="badge badge-gr">{data.availability}</span>
-          </div>
+          {data.availability?.trim() && (
+            <div className="fade-in" style={{ animationDelay: "0.1s", marginBottom: 16 }}>
+              <span className="badge badge-gr">{data.availability}</span>
+            </div>
+          )}
 
           {/* 2. Name + title */}
           <div className="fade-in" style={{ animationDelay: "0.2s" }}>
-            <h1 style={{ fontSize: "clamp(36px,5.5vw,72px)", fontWeight: 700, lineHeight: 1.1, marginBottom: 8 }}>{data.name}</h1>
-            <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "clamp(14px,2vw,18px)", color: "#F7931A", letterSpacing: "0.08em" }}>{data.title}</p>
+            {displayName && (
+              <h1 style={{ fontSize: "clamp(36px,5.5vw,72px)", fontWeight: 700, lineHeight: 1.1, marginBottom: 8 }}>{displayName}</h1>
+            )}
+            {data.title?.trim() && (
+              <p style={{ fontFamily: "'JetBrains Mono', monospace, sans-serif", fontSize: "clamp(14px,2vw,18px)", color: "#F7931A", letterSpacing: "0.08em" }}>{data.title}</p>
+            )}
           </div>
 
           {/* 3. Tagline */}
-          <p className="fade-in" style={{ animationDelay: "0.3s", color: "#94A3B8", fontSize: 17, lineHeight: 1.75, maxWidth: 540, marginTop: 20, marginBottom: 32 }}>
-            {data.yearsActive} years shipping games that players remember.
-          </p>
+          {hasYears && (
+            <p className="fade-in" style={{ animationDelay: "0.3s", color: "#94A3B8", fontSize: 17, lineHeight: 1.75, maxWidth: 540, marginTop: 20, marginBottom: 32 }}>
+              {data.yearsActive}+ years shipping games that players remember.
+            </p>
+          )}
 
           {/* 4. CTA buttons */}
           <div className="fade-in" style={{ animationDelay: "0.4s", display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center" }}>
@@ -463,14 +592,14 @@ export default function Portfolio() {
                     fontSize: 36, fontWeight: 700, margin: "0 auto 12px",
                     boxShadow: "0 0 40px -8px rgba(247,147,26,0.5)"
                   }}>
-                    {data.avatar}
+                    {initials}
                   </div>
                   <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: "rgba(255,255,255,0.25)", letterSpacing: "0.1em", marginTop: 8 }}>// hover to flip</p>
                 </div>
               }
               back={
                 <div style={{ textAlign: "center", padding: 20 }}>
-                  <p style={{ color: "rgba(255,255,255,0.9)", fontSize: 13, lineHeight: 1.6, marginBottom: 16 }}>{data.aim}</p>
+                  <p style={{ color: "rgba(255,255,255,0.9)", fontSize: 13, lineHeight: 1.6, marginBottom: 16 }}>{data.aim?.trim() || "// no bio added yet"}</p>
                   <div style={{ display: "flex", gap: 8, justifyContent: "center", flexDirection: "column", alignItems: "center" }}>
                     <button className="btn-primary" onClick={() => setShowResume(true)} style={{ fontSize: 12, padding: "8px 18px" }}>
                       Open Resume ↗
@@ -482,21 +611,27 @@ export default function Portfolio() {
           </div>
 
           {/* 6. Typewriter */}
-          <div className="fade-in" style={{ animationDelay: "0.6s", marginTop: 28 }}>
-            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: "rgba(255,255,255,0.2)", letterSpacing: "0.05em" }}>&gt;_ </span>
-            <Typewriter />
-          </div>
+          {typewriterWords.length > 0 && (
+            <div className="fade-in" style={{ animationDelay: "0.6s", marginTop: 28 }}>
+              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, color: "rgba(255,255,255,0.2)", letterSpacing: "0.05em" }}>&gt;_ </span>
+              <Typewriter words={typewriterWords} />
+            </div>
+          )}
 
           {/* 7. Stat chips */}
           <div className="fade-in" style={{ animationDelay: "0.7s", display: "flex", gap: 20, marginTop: 20 }}>
-            <div className="glass" style={{ padding: "8px 18px", display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: "#94A3B8", letterSpacing: "0.07em" }}>players</span>
-              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 16, color: "#FFD600", fontWeight: 500 }}>{data.totalPlayers}</span>
-            </div>
-            <div className="glass" style={{ padding: "8px 18px", display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: "#94A3B8", letterSpacing: "0.07em" }}>years</span>
-              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 16, color: "#F7931A", fontWeight: 500 }}>{data.yearsActive}+</span>
-            </div>
+            {String(data.totalPlayers ?? "").trim() && (
+              <div className="glass" style={{ padding: "8px 18px", display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: "#94A3B8", letterSpacing: "0.07em" }}>players</span>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 16, color: "#FFD600", fontWeight: 500 }}>{data.totalPlayers}</span>
+              </div>
+            )}
+            {hasYears && (
+              <div className="glass" style={{ padding: "8px 18px", display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: "#94A3B8", letterSpacing: "0.07em" }}>years</span>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 16, color: "#F7931A", fontWeight: 500 }}>{data.yearsActive}+</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -504,9 +639,9 @@ export default function Portfolio() {
         <div className="container" style={{ marginTop: 72 }}>
           <div className="stats-grid" style={{ borderTop: "1px solid rgba(255,255,255,0.06)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
             {[
-              ["Games Published", data.gamesPublished],
-              ["Years Active", `${data.yearsActive}+`],
-              ["Community Reach", data.totalPlayers],
+              ["Games Published", String(data.gamesPublished ?? "").trim() || "—"],
+              ["Years Active", hasYears ? `${data.yearsActive}+` : "—"],
+              ["Community Reach", String(data.totalPlayers ?? "").trim() || "—"],
             ].map(([label, val], i) => (
               <div key={i} className="stat-item" style={{ padding: "28px 32px", textAlign: "center", borderRight: i < 2 ? "1px solid rgba(255,255,255,0.06)" : "none" }}>
                 <div className="grad-text" style={{ fontFamily: "JetBrains Mono", fontSize: "clamp(24px,3vw,36px)", fontWeight: 700, marginBottom: 6 }}>{val}</div>
@@ -562,9 +697,11 @@ export default function Portfolio() {
                 </div>
               ))}
             </div>
-          ) : games.length > 0 ? (
+          ) : visibleGames.length > 0 ? (
             <p style={{ color: "rgba(255,255,255,0.3)", fontFamily: "JetBrains Mono", fontSize: 13 }}>// no featured projects selected yet</p>
-          ) : null}
+          ) : (
+            <p style={{ color: "rgba(255,255,255,0.3)", fontFamily: "JetBrains Mono", fontSize: 13 }}>// projects not added yet</p>
+          )}
         </div>
       </section>
 
@@ -614,24 +751,26 @@ export default function Portfolio() {
           <p style={{ color: "#94A3B8", fontSize: 16, marginBottom: 44, maxWidth: 480, lineHeight: 1.65 }}>
             The tools and technologies I use to build games.
           </p>
-          {skills.length > 0 ? (
+          {visibleSkills.length > 0 ? (
             <div style={{ maxWidth: 800, margin: "0 auto" }}>
               <GlassStackCards
-                items={skills.map(s => ({
+                items={visibleSkills.map(s => ({
                   icon: <span style={{ fontSize: 32 }}>{s.logo}</span>,
                   label: s.name,
                 }))}
               />
             </div>
-          ) : (
+          ) : visibleTools.length > 0 ? (
             <div style={{ maxWidth: 800, margin: "0 auto" }}>
               <GlassStackCards
-                items={tools.map(t => ({
+                items={visibleTools.map(t => ({
                   icon: <span style={{ fontSize: 32 }}>{t.logo}</span>,
                   label: t.name,
                 }))}
               />
             </div>
+          ) : (
+            <p style={{ color: "rgba(255,255,255,0.3)", fontFamily: "JetBrains Mono", fontSize: 13 }}>// skills not added yet</p>
           )}
         </div>
       </section>
@@ -654,7 +793,7 @@ export default function Portfolio() {
               <div style={{ marginTop: 16, paddingTop: 8 }}>
                 <p style={{ color: "#4ade80", fontSize: 13, marginBottom: 8 }}>$ <span style={{ color: "#F7931A" }}>cat</span> about_developer.txt</p>
                 <p style={{ color: "#CBD5E1", fontSize: 14, lineHeight: 1.9, fontFamily: "'JetBrains Mono', monospace" }}>
-                  {data.aim}
+                  {data.aim?.trim() || "// no bio added yet"}
                 </p>
                 <p style={{ color: "#94A3B8", fontSize: 12, marginTop: 12, fontFamily: "'JetBrains Mono', monospace" }}>
                   <span style={{ color: "#4ade80" }}>$</span> <span style={{ color: "#F7931A" }}>echo</span> "Ready to build the next great game."<span style={{ animation: "blink 1s step-end infinite" }}>▌</span>
@@ -684,15 +823,15 @@ export default function Portfolio() {
       </section>
 
       {/* ── REVIEWS ── */}
-      {reviewsEnabled && reviews.length > 0 && (
+      {reviewsEnabled && visibleReviews.length > 0 && (
         <section className="section-pad" style={{ padding: "88px 24px", background: "rgba(10,12,16,0.78)" }}>
           <div className="container" style={{ textAlign: "center" }}>
             <span className="section-label">// Wall of Love</span>
             <h2 style={{ fontSize: "clamp(26px,4vw,46px)", fontWeight: 700, marginBottom: 44 }}>
               What People <span className="grad-text">Say</span>
             </h2>
-            <div className="horiz-scroll" style={{ justifyContent: reviews.length <= 2 ? "center" : undefined, paddingBottom: 8 }}>
-              {reviews.map((r) => (
+            <div className="horiz-scroll" style={{ justifyContent: visibleReviews.length <= 2 ? "center" : undefined, paddingBottom: 8 }}>
+              {visibleReviews.map((r) => (
                 <div key={r.id} className="card review-card fade-in">
                   {r.image && (
                     <div style={{ width: 56, height: 56, borderRadius: "50%", overflow: "hidden", margin: "0 auto 12px", border: "2px solid rgba(247,147,26,0.2)" }}>
@@ -759,7 +898,7 @@ export default function Portfolio() {
       {/* ── FOOTER ── */}
       <footer style={{ borderTop: "1px solid rgba(255,255,255,0.05)", padding: "36px 24px", textAlign: "center" }}>
         <p style={{ fontFamily: "JetBrains Mono", fontSize: 12, color: "rgba(255,255,255,0.18)", letterSpacing: "0.1em" }}>
-          © {new Date().getFullYear()} {data.name} · <span style={{ color: "rgba(247,147,26,0.4)" }}>game developer portfolio</span>
+          © {new Date().getFullYear()} {displayName || "Portfolio"} · <span style={{ color: "rgba(247,147,26,0.4)" }}>game developer portfolio</span>
         </p>
       </footer>
 
@@ -770,7 +909,7 @@ export default function Portfolio() {
             <button onClick={() => setShowResume(false)} style={{ position: "absolute", top: 16, right: 16, background: "none", border: "none", color: "rgba(255,255,255,0.5)", fontSize: 22, cursor: "pointer", fontFamily: "Space Grotesk" }}>✕</button>
             <div style={{ textAlign: "center" }}>
               <span className="section-label" style={{ display: "block", marginBottom: 8 }}>// Resume</span>
-              <h3 style={{ fontSize: 24, fontWeight: 700, marginBottom: 24 }}>{data.name} · <span className="grad-text">Resume</span></h3>
+              <h3 style={{ fontSize: 24, fontWeight: 700, marginBottom: 24 }}>{displayName ? `${displayName} · ` : ""}<span className="grad-text">Resume</span></h3>
               {data.resumeUrl ? (
                 <div>
                   <div style={{ background: "rgba(255,255,255,0.03)", borderRadius: 12, padding: 16, marginBottom: 20, border: "1px solid rgba(255,255,255,0.06)" }}>

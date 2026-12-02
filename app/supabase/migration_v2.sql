@@ -26,7 +26,7 @@ ALTER TABLE games ADD COLUMN IF NOT EXISTS images                TEXT[] NOT NULL
 CREATE TABLE IF NOT EXISTS social_links (
   id         SERIAL PRIMARY KEY,
   platform   TEXT NOT NULL DEFAULT '',   -- 'linkedin' | 'instagram' | 'youtube' | 'github' | 'itchio' | '' (custom)
-  label      TEXT NOT NULL DEFAULT 'New Link',
+  label      TEXT NOT NULL DEFAULT '',
   url        TEXT NOT NULL DEFAULT '',   -- leave blank to hide on the portfolio
   icon       TEXT NOT NULL DEFAULT '🔗', -- emoji used for itch.io / custom links
   sort_order INT  NOT NULL DEFAULT 0,

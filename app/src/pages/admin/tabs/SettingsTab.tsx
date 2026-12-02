@@ -25,7 +25,7 @@ export default function SettingsTab({ settings, setSettings, saveSettings, savin
         </div>
 
         <button className="btn-primary" onClick={saveSettings} disabled={saving}>
-          {saving ? <><span className="spinner" /> Saving\u2026</> : "Save Settings →"}
+          {saving ? <><span className="spinner" /> Saving…</> : "Save Settings →"}
         </button>
       </div>
     </div>

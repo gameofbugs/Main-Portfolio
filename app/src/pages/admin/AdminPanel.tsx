@@ -112,12 +112,12 @@ export default function AdminPanel({ user, onLogout }) {
 
   const addGame = async () => {
     const newGame = {
-      title: "Untitled Game",
-      genre: "Genre",
+      title: "",
+      genre: "",
       year: new Date().getFullYear(),
-      platform: "PC",
-      status: "In Development",
-      cover: "🎮",
+      platform: "",
+      status: "",
+      cover: "",
       cover_image: "",
       description: "",
       detailed_description: "",
@@ -131,6 +131,7 @@ export default function AdminPanel({ user, onLogout }) {
       setGames(prev => [data, ...prev]);
       await supabase.from("profile").update({ games_published: games.length + 1 }).eq("id", 1);
       setProfile(p => p ? { ...p, games_published: games.length + 1 } : p);
+      showToast("success", "✓ New project added — fill in the details");
     }
   };
 
@@ -164,7 +165,7 @@ export default function AdminPanel({ user, onLogout }) {
   const addTool = async () => {
     const { data, error } = await supabase
       .from("tools")
-      .insert({ name: "New Tool", logo: "🔧", link: "", description: "" })
+      .insert({ name: "", logo: "🔧", link: "", description: "" })
       .select()
       .single();
     if (error) showToast("error", "// failed to add tool");
@@ -199,7 +200,7 @@ export default function AdminPanel({ user, onLogout }) {
     const nextOrder = socialLinks.length ? Math.max(...socialLinks.map(s => s.sort_order || 0)) + 1 : 1;
     const { data, error } = await supabase
       .from("social_links")
-      .insert({ platform: "", label: "New Link", url: "", icon: "🔗", sort_order: nextOrder })
+      .insert({ platform: "", label: "", url: "", icon: "🔗", sort_order: nextOrder })
       .select()
       .single();
     if (error) showToast("error", "// failed to add link");
@@ -234,7 +235,7 @@ export default function AdminPanel({ user, onLogout }) {
     const nextOrder = skills.length ? Math.max(...skills.map(s => s.sort_order || 0)) + 1 : 1;
     const { data, error } = await supabase
       .from("skills")
-      .insert({ name: "New Skill", logo: "⚡", sort_order: nextOrder })
+      .insert({ name: "", logo: "⚡", sort_order: nextOrder })
       .select().single();
     if (error) showToast("error", "// failed to add skill");
     else setSkills(prev => [...prev, data]);
@@ -272,7 +273,7 @@ export default function AdminPanel({ user, onLogout }) {
     const nextOrder = reviews.length ? Math.max(...reviews.map(r => r.sort_order || 0)) + 1 : 1;
     const { data, error } = await supabase
       .from("reviews")
-      .insert({ name: "New Reviewer", text: "", rating: 5, enabled: true, sort_order: nextOrder })
+      .insert({ name: "", text: "", rating: 5, enabled: true, sort_order: nextOrder })
       .select().single();
     if (error) showToast("error", "// failed to add review");
     else setReviews(prev => [...prev, data]);
@@ -348,7 +349,7 @@ export default function AdminPanel({ user, onLogout }) {
           </div>
           <span style={{ fontFamily: "JetBrains Mono", fontSize: 13, letterSpacing: "0.12em", color: "#F7931A" }}>ADMIN PANEL</span>
           <span style={{ fontFamily: "JetBrains Mono", fontSize: 11, color: "rgba(255,255,255,0.2)", letterSpacing: "0.06em" }}>// {user?.email}</span>
-          {saving && <span style={{ fontFamily: "JetBrains Mono", fontSize: 11, color: "rgba(247,147,26,0.6)", letterSpacing: "0.06em", display: "flex", alignItems: "center", gap: 6 }}><span className="spinner" style={{ width: 10, height: 10 }} /> saving\u2026</span>}
+          {saving && <span style={{ fontFamily: "JetBrains Mono", fontSize: 11, color: "rgba(247,147,26,0.6)", letterSpacing: "0.06em", display: "flex", alignItems: "center", gap: 6 }}><span className="spinner" style={{ width: 10, height: 10 }} /> saving…</span>}
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
           <span style={{ fontFamily: "JetBrains Mono", fontSize: 10, color: "rgba(74,222,128,0.6)", letterSpacing: "0.08em" }}>● LIVE DB</span>

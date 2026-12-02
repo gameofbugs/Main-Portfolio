@@ -23,11 +23,11 @@ export default function ProfileTab({ profile, setProfile, saveProfile, saving })
         </div>
         <div className="field-wrap">
           <label className="field-label">Community / Players Stat</label>
-          <input className="field-input" value={profile.total_players} onChange={e => setProfile(p => ({ ...p, total_players: e.target.value }))} placeholder="e.g. 120K+" />
+          <input className="field-input" value={profile.total_players} onChange={e => setProfile(p => ({ ...p, total_players: e.target.value }))} placeholder="Total players" />
         </div>
         <div className="field-wrap">
           <label className="field-label">Availability Status</label>
-          <input className="field-input" value={profile.availability || "Available"} onChange={e => setProfile(p => ({ ...p, availability: e.target.value }))} placeholder="e.g. Available, Open to Work, Busy" />
+          <input className="field-input" value={profile.availability || ""} onChange={e => setProfile(p => ({ ...p, availability: e.target.value }))} placeholder="Availability status" />
         </div>
         <div className="field-wrap">
           <label className="field-label">Resume URL (PDF link)</label>
@@ -46,13 +46,17 @@ export default function ProfileTab({ profile, setProfile, saveProfile, saving })
           <div style={{ width: 44, height: 44, borderRadius: "50%", background: "linear-gradient(135deg,#EA580C,#F7931A)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14, flexShrink: 0 }}>{profile.avatar}</div>
           <div>
             <div style={{ fontWeight: 600, fontSize: 16 }}>{profile.name}</div>
-            <div style={{ color: "#94A3B8", fontSize: 13 }}>{profile.title} · {profile.years_active} years</div>
+            <div style={{ color: "#94A3B8", fontSize: 13 }}>
+              {profile.title}
+              {profile.title && profile.years_active ? " · " : ""}
+              {profile.years_active ? `${profile.years_active} years` : ""}
+            </div>
           </div>
         </div>
       </div>
 
       <button className="btn-primary" onClick={saveProfile} disabled={saving}>
-        {saving ? <><span className="spinner" /> Saving\u2026</> : "Save Profile →"}
+        {saving ? <><span className="spinner" /> Saving…</> : "Save Profile →"}
       </button>
     </div>
   );

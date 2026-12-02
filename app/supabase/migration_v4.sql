@@ -6,7 +6,7 @@
 -- ═══════════════════════════════════════════════════════════════════
 
 -- ── 1. EXTEND PROFILE ────────────────────────────────────────────
-ALTER TABLE profile ADD COLUMN IF NOT EXISTS availability  TEXT NOT NULL DEFAULT 'Available';
+ALTER TABLE profile ADD COLUMN IF NOT EXISTS availability  TEXT NOT NULL DEFAULT '';
 ALTER TABLE profile ADD COLUMN IF NOT EXISTS resume_url    TEXT NOT NULL DEFAULT '';
 
 

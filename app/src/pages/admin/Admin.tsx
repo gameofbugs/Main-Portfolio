@@ -77,6 +77,9 @@ export default function AdminApp() {
     supabase.auth.getSession().then(({ data }) => {
       setUser(data.session ? data.session.user : null);
       setCheckingSession(false);
+    }).catch((err) => {
+      console.error("Supabase session check failed:", err);
+      setCheckingSession(false);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
