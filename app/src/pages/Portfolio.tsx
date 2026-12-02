@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase, SUPABASE_CONFIGURED, SUPABASE_URL } from "../lib/supabaseClient";
 import AnimatedBackground from "../components/AnimatedBackground";
 import GameDetailModal from "../components/GameDetailModal";
@@ -151,6 +151,68 @@ const CSS = `
   .horiz-scroll { display: flex; gap: 24px; overflow-x: auto; padding: 8px 0 16px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
   .horiz-scroll > * { scroll-snap-align: start; flex-shrink: 0; }
 
+  /* ── FEATURED CAROUSEL (themed, no native scrollbar) ── */
+  .featured-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
+  .featured-controls { display: flex; gap: 10px; flex-shrink: 0; padding-bottom: 4px; }
+  .featured-arrow {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(247,147,26,0.07);
+    border: 1px solid rgba(247,147,26,0.28);
+    color: #F7931A; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+    touch-action: manipulation;
+  }
+  .featured-arrow:hover {
+    background: rgba(247,147,26,0.16);
+    border-color: rgba(247,147,26,0.55);
+    box-shadow: 0 0 22px -6px rgba(247,147,26,0.65);
+    transform: translateY(-1px);
+  }
+  .featured-track {
+    display: flex; gap: 24px; overflow-x: auto;
+    padding: 12px 2px 20px;
+    scroll-snap-type: x mandatory; scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .featured-track::-webkit-scrollbar { display: none; }
+  .featured-slide { flex: 0 0 auto; min-width: 300px; max-width: 340px; scroll-snap-align: start; cursor: pointer; }
+
+  /* ── HERO PLANET ORB ── */
+  .hero-orb {
+    position: absolute; top: 15%; right: 3.5%;
+    width: 300px; height: 300px;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none; z-index: 0;
+  }
+  .hero-orb-ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 1px solid rgba(247,147,26,0.22);
+  }
+  .hero-orb-ring-inner {
+    inset: 24px; border: 1px dashed rgba(247,147,26,0.14);
+  }
+  .hero-orb-core {
+    width: 66%; height: 66%; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #EA580C 0%, #0F0808 70%);
+    display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px;
+    box-shadow: 0 0 80px -12px rgba(247,147,26,0.5), inset 0 0 30px rgba(0,0,0,0.55);
+    position: relative;
+  }
+  .hero-orb-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: #FFD600; letter-spacing: 0.14em; text-transform: uppercase;
+  }
+  .hero-orb-chip {
+    position: absolute; bottom: 10px; left: -24px;
+    padding: 9px 15px; min-width: 78px; text-align: left;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .hero-orb-chip span { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: #94A3B8; letter-spacing: 0.08em; text-transform: uppercase; }
+  .hero-orb-chip strong { font-family: 'JetBrains Mono', monospace; font-size: 16px; color: #FFD600; font-weight: 500; }
+  .hero-orb-chip-alt { top: 18px; right: -10px; bottom: auto; left: auto; }
+
   .skill-chip { display: flex; align-items: center; gap: 10px; padding: 12px 20px; background: rgba(15,17,21,0.8); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; transition: border-color 0.3s, transform 0.3s; touch-action: manipulation; }
   .skill-chip:hover { border-color: rgba(247,147,26,0.3); transform: translateY(-2px); }
   .skill-chip .skill-logo { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
@@ -176,9 +238,15 @@ const CSS = `
   .modal-content { background: #0F1115; border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 32px; position: relative; }
 
 
+  @media (max-width: 1200px) {
+    .hero-orb { width: 230px; height: 230px; right: 2%; opacity: 0.65; }
+  }
+
   @media (max-width: 900px) {
     .about-grid { grid-template-columns: 1fr; gap: 40px; }
     .stats-grid { grid-template-columns: repeat(3,1fr); }
+    .hero-orb { width: 180px; height: 180px; top: 9%; right: -36px; opacity: 0.35; }
+    .featured-head { align-items: flex-start; }
   }
 
   @media (max-width: 640px) {
@@ -193,6 +261,11 @@ const CSS = `
     .tools-grid { grid-template-columns: 1fr; }
     .section-pad { padding: 60px 20px; }
     .hero-pad { padding-top: 110px; padding-bottom: 60px; padding-left: 20px; padding-right: 20px; }
+    .hero-orb { display: none; }
+    .featured-head { flex-direction: column; align-items: flex-start; gap: 16px; margin-bottom: 22px; }
+    .featured-controls { align-self: flex-end; }
+    .featured-arrow { width: 38px; height: 38px; }
+    .featured-slide { min-width: min(300px, 84vw); max-width: none; }
   }
 
   @media (max-width: 400px) {
@@ -326,6 +399,8 @@ export default function Portfolio() {
   const [contactSubmitting, setContactSubmitting] = useState(false);
   const [contactDone, setContactDone] = useState(false);
   const [contactErr, setContactErr] = useState("");
+  const [featuredOverflow, setFeaturedOverflow] = useState(false);
+  const featuredTrackRef = useRef(null);
 
   const anyModalOpen = detailGame || showResume;
 
@@ -458,6 +533,23 @@ export default function Portfolio() {
     (r) => (r.name && String(r.name).trim() !== "") || (r.text && String(r.text).trim() !== "")
   );
 
+  useEffect(() => {
+    const el = featuredTrackRef.current;
+    if (!el) {
+      setFeaturedOverflow(false);
+      return;
+    }
+    const check = () => setFeaturedOverflow(el.scrollWidth > el.clientWidth + 4);
+    check();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(check) : null;
+    observer?.observe(el);
+    window.addEventListener("resize", check);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", check);
+    };
+  }, [featured.length, loading, dbError, loaderDone]);
+
   const submitContact = async (e) => {
     e.preventDefault();
     const form = e.target;
@@ -502,9 +594,13 @@ export default function Portfolio() {
   }
 
   const displayName = data.name?.trim();
-  const initials = data.avatar?.trim() || getInitials(data.name);
+  const brandName = displayName || "Game Of Bugs";
+  const initials = data.avatar?.trim() || getInitials(data.name) || "GB";
   const hasYears = data.yearsActive !== "" && data.yearsActive !== null && data.yearsActive !== undefined;
   const typewriterWords = [data.title?.trim()].filter(Boolean);
+  const scrollFeatured = (direction) => {
+    featuredTrackRef.current?.scrollBy({ left: direction * 360, behavior: "smooth" });
+  };
 
   return (
     <div style={{ minHeight: "100vh", color: "#fff" }}>
@@ -514,18 +610,24 @@ export default function Portfolio() {
       {/* ── DESKTOP NAV ── */}
       <nav style={{
         position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
-        background: "rgba(3,3,4,0.75)", backdropFilter: "blur(24px)",
+        background: "linear-gradient(to bottom, rgba(3,3,4,0.94), rgba(3,3,4,0.78))",
+        backdropFilter: "blur(24px)",
         borderBottom: "1px solid rgba(255,255,255,0.05)",
+        boxShadow: "0 18px 40px -30px rgba(0,0,0,0.9)",
         height: 88, display: "flex", alignItems: "center", padding: "0 24px"
       }}>
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: 1, background: "linear-gradient(90deg, transparent, rgba(247,147,26,0.45), transparent)", pointerEvents: "none" }} />
         <div className="container" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 0, maxWidth: "100%", paddingLeft: 24, paddingRight: 24 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ width: 38, height: 38, borderRadius: "50%", background: "linear-gradient(135deg,#EA580C,#F7931A)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13, letterSpacing: "0.05em", boxShadow: "0 0 16px -4px rgba(247,147,26,0.5)", flexShrink: 0 }}>
               {initials}
             </div>
-            {displayName && (
-              <span style={{ fontFamily: "JetBrains Mono", fontSize: 14, fontWeight: 500, letterSpacing: "0.03em" }}>{displayName}</span>
-            )}
+            <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.25 }}>
+              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 14, fontWeight: 600, letterSpacing: "0.03em" }}>{brandName}</span>
+              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 9, color: "rgba(247,147,26,0.75)", letterSpacing: "0.16em", textTransform: "uppercase" }}>
+                {data.title?.trim() || "// portfolio"}
+              </span>
+            </div>
           </div>
           <div className="nav-links">
             <span className="live-dot">
@@ -545,9 +647,33 @@ export default function Portfolio() {
       </nav>
 
       {/* ── HERO ── */}
-      <section id="hero" className="hero-pad" style={{ paddingTop: 140, paddingBottom: 80, paddingLeft: 24, paddingRight: 24, overflow: "hidden", minHeight: "100vh" }}>
+      <section id="hero" className="hero-pad" style={{ position: "relative", paddingTop: 140, paddingBottom: 80, paddingLeft: 24, paddingRight: 24, overflow: "hidden", minHeight: "100vh" }}>
         <div className="grid-bg" style={{ position: "absolute", inset: 0, pointerEvents: "none", maskImage: "radial-gradient(ellipse at 40% 50%, black 20%, transparent 75%)", WebkitMaskImage: "radial-gradient(ellipse at 40% 50%, black 20%, transparent 75%)" }} />
         <div style={{ position: "absolute", top: "10%", right: "12%", width: 480, height: 480, background: "#F7931A", opacity: 0.055, borderRadius: "50%", filter: "blur(130px)", pointerEvents: "none" }} />
+
+        {/* Decorative planet orb */}
+        <div className="hero-orb" aria-hidden="true">
+          <div className="hero-orb-ring spin-slow" />
+          <div className="hero-orb-ring hero-orb-ring-inner spin-slow-r" />
+          <div className="hero-orb-core float">
+            <span style={{ fontSize: 42, lineHeight: 1 }}>🎮</span>
+            {String(data.gamesPublished ?? "").trim() !== "" && (
+              <span className="hero-orb-label">{data.gamesPublished} {Number(data.gamesPublished) === 1 ? "Game" : "Games"}</span>
+            )}
+          </div>
+          {String(data.totalPlayers ?? "").trim() !== "" && (
+            <div className="glass hero-orb-chip float-delay">
+              <span>players</span>
+              <strong>{data.totalPlayers}</strong>
+            </div>
+          )}
+          {hasYears && (
+            <div className="glass hero-orb-chip hero-orb-chip-alt float">
+              <span>years</span>
+              <strong>{data.yearsActive}+</strong>
+            </div>
+          )}
+        </div>
 
         <div className="container hero-grid" style={{ position: "relative", zIndex: 1 }}>
           {/* 1. Availability pill */}
@@ -559,12 +685,10 @@ export default function Portfolio() {
 
           {/* 2. Name + title */}
           <div className="fade-in" style={{ animationDelay: "0.2s" }}>
-            {displayName && (
-              <h1 style={{ fontSize: "clamp(36px,5.5vw,72px)", fontWeight: 700, lineHeight: 1.1, marginBottom: 8 }}>{displayName}</h1>
-            )}
-            {data.title?.trim() && (
-              <p style={{ fontFamily: "'JetBrains Mono', monospace, sans-serif", fontSize: "clamp(14px,2vw,18px)", color: "#F7931A", letterSpacing: "0.08em" }}>{data.title}</p>
-            )}
+            <h1 style={{ fontSize: "clamp(36px,5.5vw,72px)", fontWeight: 700, lineHeight: 1.1, marginBottom: 8 }}>{brandName}</h1>
+            <p style={{ fontFamily: "'JetBrains Mono', monospace, sans-serif", fontSize: "clamp(14px,2vw,18px)", color: "#F7931A", letterSpacing: "0.08em" }}>
+              {data.title?.trim() || "// game developer portfolio"}
+            </p>
           </div>
 
           {/* 3. Tagline */}
@@ -655,17 +779,31 @@ export default function Portfolio() {
       {/* ── FEATURED PROJECTS ── */}
       <section id="projects" className="section-pad" style={{ padding: "88px 24px", background: "rgba(10,12,16,0.78)" }}>
         <div className="container">
-          <span className="section-label">// Featured Work</span>
-          <h2 style={{ fontSize: "clamp(26px,4vw,46px)", fontWeight: 700, marginBottom: 16 }}>
-            Featured <span className="grad-text">Projects</span>
-          </h2>
-          <p style={{ color: "#94A3B8", fontSize: 16, marginBottom: 36, maxWidth: 480, lineHeight: 1.65 }}>
-            Hand-picked projects that showcase the best of my work.
-          </p>
+          <div className="featured-head">
+            <div>
+              <span className="section-label">// Featured Work</span>
+              <h2 style={{ fontSize: "clamp(26px,4vw,46px)", fontWeight: 700, marginBottom: 16 }}>
+                Featured <span className="grad-text">Projects</span>
+              </h2>
+              <p style={{ color: "#94A3B8", fontSize: 16, marginBottom: 0, maxWidth: 480, lineHeight: 1.65 }}>
+                Hand-picked projects that showcase the best of my work.
+              </p>
+            </div>
+            {featuredOverflow && (
+              <div className="featured-controls">
+                <button type="button" className="featured-arrow" aria-label="Previous featured projects" onClick={() => scrollFeatured(-1)}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+                </button>
+                <button type="button" className="featured-arrow" aria-label="Next featured projects" onClick={() => scrollFeatured(1)}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
+                </button>
+              </div>
+            )}
+          </div>
           {featured.length > 0 ? (
-            <div className="horiz-scroll" style={{ scrollbarWidth: "thin", padding: "12px 0" }}>
+            <div ref={featuredTrackRef} className="featured-track">
               {featured.map((g) => (
-                <div key={g.id} style={{ minWidth: 300, maxWidth: 340, cursor: "pointer" }} onClick={() => setDetailGame(g)}>
+                <div key={g.id} className="featured-slide" onClick={() => setDetailGame(g)}>
                   <FlipCard
                     front={
                       <div style={{ textAlign: "center", padding: 16 }}>
@@ -898,7 +1036,7 @@ export default function Portfolio() {
       {/* ── FOOTER ── */}
       <footer style={{ borderTop: "1px solid rgba(255,255,255,0.05)", padding: "36px 24px", textAlign: "center" }}>
         <p style={{ fontFamily: "JetBrains Mono", fontSize: 12, color: "rgba(255,255,255,0.18)", letterSpacing: "0.1em" }}>
-          © {new Date().getFullYear()} {displayName || "Portfolio"} · <span style={{ color: "rgba(247,147,26,0.4)" }}>game developer portfolio</span>
+          © {new Date().getFullYear()} {brandName} · <span style={{ color: "rgba(247,147,26,0.4)" }}>game developer portfolio</span>
         </p>
       </footer>
 
